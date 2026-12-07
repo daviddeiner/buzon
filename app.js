@@ -122,7 +122,7 @@ let mailLogoUrl;try{msg('Preparando logo público para el correo…');mailLogoUr
 const html=mailSafeUnicode(build(mailLogoUrl));if(/src=["']data:/i.test(html))return msg('Las imágenes incrustadas no se pueden enviar mediante el mailer actual. Usa imágenes con URL pública HTTPS en la plantilla.');
 if(html.length>140000)return msg('La plantilla supera el límite de 140 KB.');
 sending=true;$('#sendBtn').disabled=$('#testBtn').disabled=true;let ok=0,bad=[];
-try{for(let i=0;i<to.length;i+=20){msg(`Enviando ${Math.min(i+20,to.length)}/${to.length}… ✓ ${ok}, ✗ ${bad.length}`);let out;try{out=await edge('send_campaign',{subject:subj,html,recipients:to.slice(i,i+20),campaign_id:campaignId})}catch(e){bad.push(...to.slice(i,i+20).map(x=>x.e+' ('+e.message+')'));break}ok+=out.sent||0;bad.push(...(out.errors||[]).map(x=>x.email+' ('+x.error+')'));if(i+20<to.length)await sleep(500)}msg(`Envío terminado. Correos aceptados por el proveedor: ${ok}.`+(bad.length?`\nErrores: ${bad.join(', ')}`:''))}
+try{msg('Guardando campaña completa en la cola…');const out=await edge('queue_campaign',{subject:subj,html,recipients:to,campaign_id:test?crypto.randomUUID():campaignId,consent:true});if(!test)campaignId=crypto.randomUUID();msg(`Campaña guardada. ${out.queued||0} destinatarios en cola. Los envíos continuarán aunque cierres esta página.`)}catch(e){msg('No se confirmó que la campaña se guardara: '+e.message)}
 finally{sending=false;$('#sendBtn').disabled=$('#testBtn').disabled=false}}
 let campaignId=crypto.randomUUID();
 ed.addEventListener('input',()=>campaignId=crypto.randomUUID());$('#subj').addEventListener('input',()=>campaignId=crypto.randomUUID());
